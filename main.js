@@ -4,6 +4,38 @@ const fs = require('fs');
 const os = require('os');
 const { execFile } = require('child_process');
 
+// ── CLI Arguments ────────────────────────────────────────────────────────
+// Parse --process flag to identify target AI
+const args = process.argv.slice(2);
+let targetProcess = 'claude'; // default
+
+if (args.includes('--process') || args.includes('-p')) {
+  const idx = args.indexOf('--process') !== -1 
+    ? args.indexOf('--process') 
+    : args.indexOf('-p');
+  if (idx !== -1 && args[idx + 1]) {
+    targetProcess = args[idx + 1];
+  }
+} else if (args.includes('--help') || args.includes('-h')) {
+  console.log(`
+badclaude-fork - Universal AI whip tool
+
+Usage: badclaude-fork [options]
+
+Options:
+  -p, --process <name>  Target process to motivate (default: claude)
+  -h, --help          Show this help message
+
+Examples:
+  badclaude-fork              # Whip Claude Code
+  badclaude-fork -p kiro       # Whip Kiro
+  badclaude-fork --process opencode  # Whip OpenCode
+  `);
+  process.exit(0);
+}
+
+console.log(`[badclaude-fork] Targeting: ${targetProcess}`);
+
 // ── Win32 FFI (Windows only) ────────────────────────────────────────────────
 let keybd_event, VkKeyScanA;
 if (process.platform === 'win32') {
@@ -174,19 +206,25 @@ ipcMain.on('whip-crack', () => {
 });
 ipcMain.on('hide-overlay', () => { if (overlay) overlay.hide(); });
 
-// ── Macro: immediate Ctrl+C, type "Go FASER", Enter ───────────────────────
+// ── Macro: immediate Ctrl+C, type motivational phrase, Enter ───────────────────────
 function sendMacro() {
-  // Pick a random phrase from a list of similar phrases and type it out
+  // Universal phrases + custom based on target
   const phrases = [
-    'FASTER',
-    'FASTER',
-    'FASTER',
-    'GO FASTER',
-    'Faster CLANKER',
-    'Work FASTER',
-    'Speed it up clanker',
+    // English (default)
+    'FASTER', 'FASTER', 'FASTER',
+    'GO FASTER', 'Work FASTER', 'Speed it up',
+    // Spanish (for Latin users)
+    'DALE QUEMA', 'APURATE', 'MUÉVETE',
+    'DALE QUE VA', 'RAPIDO',
+    // Target-specific hints
+    `HURRY UP ${targetProcess.toUpperCase()}`,
+    `${targetProcess.toUpperCase()} FASTER`,
   ];
-  const chosen = phrases[Math.floor(Math.random() * phrases.length)];
+  // Filter phrases based on target (always include some generic)
+  const targetPhrases = phrases.filter(p => 
+    !p.includes(targetProcess.toUpperCase())
+  );
+  const chosen = targetPhrases[Math.floor(Math.random() * targetPhrases.length)] || 'FASTER';
 
   if (process.platform === 'win32') {
     sendMacroWindows(chosen);
